@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16
+    container_name: kpmg-rtms-db
+    environment:
+      POSTGRES_USER: kpmg-rtms-db
+      POSTGRES_PASSWORD: kpmg-rtms-db
+      POSTGRES_DB: kpmg-rtms-db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kpmg-rtms-db -d kpmg-rtms-db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
