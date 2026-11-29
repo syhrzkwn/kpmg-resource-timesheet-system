@@ -12,6 +12,60 @@ from django.db.models import F, Q
 from accounts.models import User
 
 
+class ProjectQuerySet(models.QuerySet):
+    """Query helpers for projects."""
+
+    def visible_to(self, user):
+        """Return the projects the given user may see.
+
+        Administrators see every project, Project Managers see the projects they
+        manage and Consultants see the projects they are actively assigned to.
+        Anonymous and inactive users see nothing.
+        """
+        if not user.is_authenticated or not user.is_active:
+            return self.none()
+        if user.is_superuser or user.is_admin_role:
+            return self.all()
+        if user.is_project_manager:
+            return self.filter(manager=user)
+        if user.is_consultant:
+            # The unique (project, consultant) constraint means this join cannot
+            # produce duplicate rows, so distinct() is not needed.
+            return self.filter(assignments__consultant=user, assignments__is_active=True)
+        return self.none()
+
+
+class TimesheetQuerySet(models.QuerySet):
+    """Query helpers for timesheets."""
+
+    def visible_to(self, user):
+        """Return the timesheets the given user may see.
+
+        Administrators see every timesheet. Consultants see their own, including
+        drafts. Project Managers see timesheets for the projects they manage, but
+        not drafts, which remain private until submitted.
+        """
+        if not user.is_authenticated or not user.is_active:
+            return self.none()
+        if user.is_superuser or user.is_admin_role:
+            return self.all()
+        if user.is_project_manager:
+            return self.filter(project__manager=user).exclude(status=TimesheetStatus.DRAFT)
+        if user.is_consultant:
+            return self.filter(consultant=user)
+        return self.none()
+
+    def awaiting_review(self):
+        """Return timesheets that have been submitted and not yet reviewed."""
+        return self.filter(status=TimesheetStatus.SUBMITTED)
+
+    def with_details(self):
+        """Return timesheets with related rows loaded, avoiding N+1 queries in lists."""
+        return self.select_related("consultant", "project", "reviewed_by").prefetch_related(
+            "entries"
+        )
+
+
 class TimestampedModel(models.Model):
     """Abstract base model that records creation and last-update times."""
 
@@ -49,6 +103,8 @@ class Project(TimestampedModel):
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
+
+    objects = ProjectQuerySet.as_manager()
 
     class Meta:
         ordering = ["code"]
@@ -152,6 +208,8 @@ class Timesheet(TimestampedModel):
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     rejection_reason = models.TextField(blank=True)
+
+    objects = TimesheetQuerySet.as_manager()
 
     class Meta:
         ordering = ["-week_start", "id"]
