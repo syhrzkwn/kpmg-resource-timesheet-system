@@ -1,0 +1,5 @@
+{% comment %}Coloured badge for a timesheet status. Usage: {% include "includes/status_badge.html" with timesheet=ts %}{% endcomment %}
+{% if timesheet.status == "APPROVED" %}<span class="badge text-bg-success">Approved</span>
+{% elif timesheet.status == "SUBMITTED" %}<span class="badge text-bg-primary">Submitted</span>
+{% elif timesheet.status == "REJECTED" %}<span class="badge text-bg-danger">Rejected</span>
+{% else %}<span class="badge text-bg-secondary">Draft</span>{% endif %}

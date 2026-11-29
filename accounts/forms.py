@@ -1,7 +1,7 @@
-"""Forms for creating and editing users in the Django admin."""
+"""Forms for signing in and for managing users in the Django admin."""
 
 from django import forms
-from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
+from django.contrib.auth.forms import AdminUserCreationForm, AuthenticationForm, UserChangeForm
 
 from .models import User
 
@@ -38,3 +38,16 @@ class UserChangeForm(EmailUniqueMixin, UserChangeForm):
         model = User
         fields = "__all__"
         field_classes = {}
+
+
+class EmailAuthenticationForm(AuthenticationForm):
+    """Login form that asks for an email address.
+
+    Django's authentication form always names the login field ``username``; here
+    it holds the email address and uses an email input for better mobile keyboards.
+    """
+
+    username = forms.EmailField(
+        label="Email address",
+        widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "email"}),
+    )

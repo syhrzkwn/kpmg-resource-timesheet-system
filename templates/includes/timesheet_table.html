@@ -1,0 +1,31 @@
+{% comment %}Table of timesheets. Usage: {% include "includes/timesheet_table.html" with timesheets=qs %}{% endcomment %}
+{% if timesheets %}
+<div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th scope="col">Week of</th>
+        {% if not user.is_consultant %}<th scope="col">Consultant</th>{% endif %}
+        <th scope="col">Project</th>
+        <th scope="col" class="text-end">Hours</th>
+        <th scope="col">Status</th>
+        <th scope="col"><span class="visually-hidden">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ts in timesheets %}
+      <tr>
+        <td class="text-nowrap">{{ ts.week_start|date:"d M Y" }}</td>
+        {% if not user.is_consultant %}<td>{{ ts.consultant.get_full_name }}</td>{% endif %}
+        <td>{{ ts.project.code }}</td>
+        <td class="text-end">{{ ts.total_hours|floatformat:"-2" }}</td>
+        <td>{% include "includes/status_badge.html" with timesheet=ts %}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'timesheets:timesheet-detail' ts.pk %}">Open</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-body-secondary mb-0">No timesheets to show.</p>
+{% endif %}

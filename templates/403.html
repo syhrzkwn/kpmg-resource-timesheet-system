@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Access denied{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-6">Access denied</h1>
+  <p class="text-body-secondary">Your role does not allow this action.</p>
+  <a class="btn btn-primary" href="{% url 'timesheets:dashboard' %}">Back to dashboard</a>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-0">Welcome, {{ user.first_name }}</h1>
+    <p class="text-body-secondary mb-0">{{ user.get_role_display }}</p>
+  </div>
+  {% if user.is_consultant %}
+    <a class="btn btn-primary" href="{% url 'timesheets:timesheet-log' %}">Log time</a>
+  {% endif %}
+</div>
+
+{% if user.is_project_manager %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-4">
+    <a class="card text-decoration-none h-100" href="{% url 'timesheets:timesheet-list' %}?status=SUBMITTED">
+      <div class="card-body">
+        <div class="text-body-secondary small">Awaiting your review</div>
+        <div class="display-6">{{ awaiting_review_count }}</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-body-secondary small">Active projects</div>
+      <div class="display-6">{{ projects|length }}</div>
+    </div></div>
+  </div>
+</div>
+{% endif %}
+
+{% if user.is_admin_role or user.is_superuser %}
+<div class="alert alert-info">
+  Administrators manage consultants, projects and assignments in the
+  <a href="{% url 'admin:index' %}" class="alert-link">admin site</a>.
+  {{ awaiting_review_count }} timesheet{{ awaiting_review_count|pluralize }} currently await review.
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold">
+        {% if user.is_project_manager %}Projects you manage{% elif user.is_consultant %}Your projects{% else %}Active projects{% endif %}
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for project in projects %}
+          <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <a href="{% url 'timesheets:project-detail' project.pk %}" class="fw-semibold">{{ project.code }}</a>
+              <span class="text-body-secondary">{{ project.name }}</span>
+            </div>
+            {% if user.is_consultant %}
+              <a class="btn btn-sm btn-outline-primary"
+                 href="{% url 'timesheets:timesheet-week' project.pk this_week %}">This week</a>
+            {% elif project.awaiting_review_count %}
+              <span class="badge text-bg-primary">{{ project.awaiting_review_count }} to review</span>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li class="list-group-item text-body-secondary">No active projects.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+        Recent timesheets
+        <a href="{% url 'timesheets:timesheet-list' %}" class="small fw-normal">View all</a>
+      </div>
+      <div class="card-body">
+        {% include "includes/timesheet_table.html" with timesheets=recent_timesheets %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

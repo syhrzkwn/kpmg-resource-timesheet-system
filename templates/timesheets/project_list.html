@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Projects{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Projects</h1>
+
+<div class="card">
+  {% if project_list %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th scope="col">Code</th>
+          <th scope="col">Name</th>
+          <th scope="col">Client</th>
+          <th scope="col">Manager</th>
+          <th scope="col" class="text-end">Consultants</th>
+          {% if not user.is_consultant %}<th scope="col" class="text-end">To review</th>{% endif %}
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for project in project_list %}
+        <tr>
+          <td><a href="{% url 'timesheets:project-detail' project.pk %}" class="fw-semibold">{{ project.code }}</a></td>
+          <td>{{ project.name }}</td>
+          <td>{{ project.client|default:"—" }}</td>
+          <td>{{ project.manager.get_full_name }}</td>
+          <td class="text-end">{{ project.consultant_count }}</td>
+          {% if not user.is_consultant %}<td class="text-end">{{ project.awaiting_review_count }}</td>{% endif %}
+          <td>{% if project.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-body-secondary">No projects to show.</div>
+  {% endif %}
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Timesheets{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{% if user.is_project_manager and current_status == "SUBMITTED" %}Review queue{% else %}Timesheets{% endif %}</h1>
+  {% if user.is_consultant %}
+    <a class="btn btn-primary" href="{% url 'timesheets:timesheet-log' %}">Log time</a>
+  {% endif %}
+</div>
+
+<ul class="nav nav-pills flex-nowrap overflow-auto mb-3">
+  <li class="nav-item">
+    <a class="nav-link {% if not current_status %}active{% endif %}" href="{% url 'timesheets:timesheet-list' %}">All</a>
+  </li>
+  {% for value, label in statuses %}
+    {% if value != "DRAFT" or user.is_consultant %}
+    <li class="nav-item">
+      <a class="nav-link {% if current_status == value %}active{% endif %}" href="?status={{ value }}">{{ label }}</a>
+    </li>
+    {% endif %}
+  {% endfor %}
+</ul>
+
+<div class="card"><div class="card-body">
+  {% include "includes/timesheet_table.html" with timesheets=timesheet_list %}
+</div></div>
+{% include "includes/pagination.html" %}
+{% endblock %}

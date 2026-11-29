@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.code }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'timesheets:project-list' %}">Projects</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ project.code }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">{{ project.name }}</h1>
+    <p class="text-body-secondary mb-0">
+      {{ project.code }}{% if project.client %} · {{ project.client }}{% endif %}
+      · Managed by {{ project.manager.get_full_name }}
+      · {{ project.start_date|date:"d M Y" }} – {{ project.end_date|date:"d M Y"|default:"ongoing" }}
+    </p>
+  </div>
+  {% if user.is_consultant and project.is_active %}
+    <a class="btn btn-primary" href="{% url 'timesheets:timesheet-log' %}">Log time</a>
+  {% endif %}
+</div>
+
+{% if project.description %}<p>{{ project.description|linebreaksbr }}</p>{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header bg-white fw-semibold">Team</div>
+      <ul class="list-group list-group-flush">
+        {% for assignment in assignments %}
+          <li class="list-group-item">
+            {{ assignment.consultant.get_full_name }}
+            <div class="small text-body-secondary">{{ assignment.consultant.email }}</div>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-body-secondary">No consultants assigned.</li>
+        {% endfor %}
+      </ul>
+      {% if is_manager and project.is_active %}
+      <div class="card-body border-top">
+        <form method="post" action="{% url 'timesheets:project-assign' project.pk %}" class="d-flex gap-2">
+          {% csrf_token %}
+          <label class="visually-hidden" for="{{ assign_form.consultant.id_for_label }}">Consultant</label>
+          {{ assign_form.consultant }}
+          <button type="submit" class="btn btn-outline-primary text-nowrap">Assign</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header bg-white fw-semibold">
+        {% if user.is_consultant %}Your timesheets on this project{% else %}Timesheets{% endif %}
+      </div>
+      <div class="card-body">
+        {% include "includes/timesheet_table.html" with timesheets=timesheets %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
