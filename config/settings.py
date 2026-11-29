@@ -130,6 +130,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
 
+# Authentication and authorization
+
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    # Grants the Administrator role its Django admin permissions.
+    "accounts.backends.RolePermissionBackend",
+]
+
 # Authentication redirects
 
 LOGIN_URL = "login"
