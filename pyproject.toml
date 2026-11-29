@@ -7,4 +7,14 @@ line-length = 100
 extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "DJ"]
+select = ["E", "F", "I", "B", "UP", "DJ", "D"]
+ignore = [
+    "D105",  # Magic methods such as __str__ are self-explanatory.
+    "D106",  # Nested Meta classes are Django configuration.
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_*.py" = ["D103"]  # Test names describe the behaviour under test.

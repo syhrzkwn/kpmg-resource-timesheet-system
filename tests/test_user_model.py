@@ -1,3 +1,5 @@
+"""Tests for the email-based User model, its manager and the admin user forms."""
+
 import pytest
 from django.contrib.auth import authenticate, get_user_model
 from django.core.exceptions import ValidationError
@@ -11,6 +13,7 @@ PASSWORD = "s3cure-Passw0rd!"
 
 
 def make_user(**overrides):
+    """Create a consultant named Jane Doe, overriding any field given."""
     fields = {
         "email": "jane.doe@example.com",
         "password": PASSWORD,
@@ -167,7 +170,7 @@ def test_admin_site_access_follows_role():
     user.refresh_from_db()
     assert not user.is_staff, "demoting an administrator must revoke admin-site access"
 
-    user.is_staff = True  # manual grants are ignored for non-admin roles
+    user.is_staff = True  # A manual grant is ignored for non-admin roles.
     user.save()
     user.refresh_from_db()
     assert not user.is_staff

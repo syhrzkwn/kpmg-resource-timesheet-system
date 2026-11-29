@@ -1,3 +1,5 @@
+"""Smoke test that the custom user model is wired up."""
+
 import pytest
 from django.contrib.auth import get_user_model
 

@@ -1,3 +1,5 @@
+"""User model and manager for email-based authentication with business roles."""
+
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -6,18 +8,25 @@ from django.db.models.lookups import GreaterThan
 
 
 class UserManager(BaseUserManager):
-    """Manager for an email-identified user model (no username)."""
+    """Manager for a user model identified by email address instead of username."""
 
     use_in_migrations = True
 
     @classmethod
     def normalize_email(cls, email):
-        # Treat the whole address case-insensitively so logins and uniqueness are predictable.
+        """Return the email address trimmed and fully lowercased.
+
+        Django's default only lowercases the domain part. Lowercasing the whole
+        address makes logins and uniqueness checks case-insensitive.
+        """
         return super().normalize_email(email).strip().lower()
 
     def get_by_natural_key(self, email):
-        # Emails are stored lowercased, so an exact match on the normalised input is
-        # case-insensitive *and* can use the unique index (iexact cannot).
+        """Return the user with the given email address, ignoring case.
+
+        Emails are stored lowercased, so an exact match on the normalised input is
+        case-insensitive and can still use the unique index, unlike ``iexact``.
+        """
         return self.get(email=self.normalize_email(email))
 
     def _create_user(self, email, password, **extra_fields):
@@ -30,11 +39,33 @@ class UserManager(BaseUserManager):
         return user
 
     def create_user(self, email, password=None, **extra_fields):
-        # is_staff is not set here: User.save() derives it from role / is_superuser.
+        """Create and save a regular user.
+
+        Args:
+            email: Login email address. Required.
+            password: Raw password. If None, the user gets an unusable password.
+            **extra_fields: Other model fields; ``first_name`` and ``last_name``
+                are required.
+
+        Returns:
+            The saved user.
+
+        Raises:
+            ValueError: If ``email`` is empty.
+            ValidationError: If any field fails model validation.
+        """
+        # is_staff is not set here because User.save() derives it from the role.
         extra_fields.setdefault("is_superuser", False)
         return self._create_user(email, password, **extra_fields)
 
     def create_superuser(self, email, password=None, **extra_fields):
+        """Create and save a superuser, defaulting to the Administrator role.
+
+        Accepts the same arguments as ``create_user``.
+
+        Raises:
+            ValueError: If ``is_staff`` or ``is_superuser`` is explicitly False.
+        """
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("role", User.Role.ADMIN)
@@ -46,9 +77,15 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    """Application user, identified by email. One business role per user (documented assumption)."""
+    """An application user, identified by email address.
+
+    Each user holds exactly one business role, which drives what they may see
+    and do in the application.
+    """
 
     class Role(models.TextChoices):
+        """Business roles. A user has exactly one."""
+
         ADMIN = "ADMIN", "Administrator"
         PROJECT_MANAGER = "PM", "Project Manager"
         CONSULTANT = "CONSULTANT", "Consultant"
@@ -68,8 +105,8 @@ class User(AbstractUser):
     class Meta:
         ordering = ["email"]
         constraints = [
-            # Database-level safety net for writes that bypass validation
-            # (bulk_create, queryset.update, loaddata, raw SQL).
+            # Database-level safety net for writes that bypass model validation,
+            # such as bulk_create(), QuerySet.update(), loaddata or raw SQL.
             models.UniqueConstraint(
                 Lower("email"),
                 name="user_email_ci_unique",
@@ -89,6 +126,11 @@ class User(AbstractUser):
         return self.email
 
     def clean(self):
+        """Normalise the email address and trim names, rejecting blank names.
+
+        Raises:
+            ValidationError: If ``first_name`` or ``last_name`` is blank after trimming.
+        """
         super().clean()
         self.email = self.__class__.objects.normalize_email(self.email)
         errors = {}
@@ -102,19 +144,25 @@ class User(AbstractUser):
 
     @property
     def is_admin_role(self) -> bool:
+        """Return True if the user has the Administrator role."""
         return self.role == self.Role.ADMIN
 
     @property
     def is_project_manager(self) -> bool:
+        """Return True if the user has the Project Manager role."""
         return self.role == self.Role.PROJECT_MANAGER
 
     @property
     def is_consultant(self) -> bool:
+        """Return True if the user has the Consultant role."""
         return self.role == self.Role.CONSULTANT
 
     def save(self, *args, **kwargs):
-        # Administrators manage data through Django admin, so admin-site access (is_staff)
-        # is derived from the business role. Deriving it both ways means demoting an
-        # administrator also revokes their admin-site access. Superusers always keep it.
+        """Save the user, deriving admin-site access (``is_staff``) from the role.
+
+        Administrators manage data through the Django admin, so only the
+        Administrator role and superusers get admin-site access. Deriving the flag
+        on every save means demoting an administrator also revokes that access.
+        """
         self.is_staff = self.role == self.Role.ADMIN or self.is_superuser
         super().save(*args, **kwargs)
