@@ -144,6 +144,31 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "timesheets:dashboard"
 LOGOUT_REDIRECT_URL = "login"
 
+# REST integration API
+
+REST_FRAMEWORK = {
+    # Token-only authentication: no session cookies, so CSRF does not apply.
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": env("API_THROTTLE_ANON", default="60/minute"),
+        "user": env("API_THROTTLE_USER", default="600/minute"),
+        "auth": env("API_THROTTLE_AUTH", default="10/minute"),
+    },
+    "EXCEPTION_HANDLER": "api.exceptions.api_exception_handler",
+}
+
 # Messages: map Django's "error" level to Bootstrap's "danger" alert style.
 
 MESSAGE_TAGS = {messages.ERROR: "danger"}

@@ -4,6 +4,7 @@ from datetime import date
 from itertools import count
 
 import pytest
+from django.core.cache import cache
 
 from accounts.models import User
 from timesheets.models import Project, ProjectAssignment, Timesheet
@@ -12,6 +13,12 @@ PASSWORD = "s3cure-Passw0rd!"
 MONDAY = date(2026, 11, 23)  # A fixed Monday keeps tests deterministic.
 
 _seq = count(1)
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    """Reset the cache between tests so API rate limits never carry over."""
+    cache.clear()
 
 
 @pytest.fixture
