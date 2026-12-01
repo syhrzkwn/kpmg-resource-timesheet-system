@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 860" width="1400" height="860" font-family="Helvetica, Arial, sans-serif">
+  <title>Architecture: Project Resource &amp; Timesheet Management System</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <style>
+      .title { font-size: 26px; font-weight: 700; fill: #0F172A; }
+      .subtitle { font-size: 14px; fill: #475569; }
+      .h { font-size: 16px; font-weight: 700; fill: #0F172A; }
+      .t { font-size: 12.5px; fill: #334155; }
+      .mono { font-size: 12px; fill: #334155; font-family: Menlo, Consolas, monospace; }
+      .layer { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; fill: #64748B; }
+      .edge { font-size: 11.5px; fill: #334155; font-weight: 600; }
+      .line { stroke: #334155; stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+      .dashed { stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect width="1400" height="860" fill="#FFFFFF"/>
+
+  <text x="40" y="46" class="title">Project Resource &amp; Timesheet Management System</text>
+  <text x="40" y="70" class="subtitle">One Django application with two separate interfaces (template UI and REST API) that share one business layer.</text>
+
+  <!-- Clients -->
+  <text x="40" y="128" class="layer">CLIENTS</text>
+  <rect x="40" y="150" width="250" height="90" rx="10" fill="#F3F4F6" stroke="#6B7280" stroke-width="1.5"/>
+  <text x="58" y="180" class="h">Web browser</text>
+  <text x="58" y="202" class="t">Consultants and</text>
+  <text x="58" y="220" class="t">Project Managers</text>
+
+  <rect x="40" y="347" width="250" height="90" rx="10" fill="#F3F4F6" stroke="#6B7280" stroke-width="1.5"/>
+  <text x="58" y="377" class="h">External system</text>
+  <text x="58" y="399" class="t">Integrations, automation,</text>
+  <text x="58" y="417" class="t">mobile app or other frontend</text>
+
+  <rect x="40" y="540" width="250" height="90" rx="10" fill="#F3F4F6" stroke="#6B7280" stroke-width="1.5"/>
+  <text x="58" y="570" class="h">Web browser</text>
+  <text x="58" y="592" class="t">Administrators and</text>
+  <text x="58" y="610" class="t">superusers</text>
+
+  <!-- Django application boundary -->
+  <rect x="340" y="96" width="760" height="600" rx="14" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="360" y="120" class="layer">DJANGO 5.2 APPLICATION</text>
+
+  <!-- Interface layer -->
+  <text x="370" y="136" class="layer" fill="#2563EB">INTERFACE LAYER</text>
+  <rect x="370" y="145" width="320" height="145" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="388" y="172" class="h">Template UI (Bootstrap 5)</text>
+  <text x="388" y="193" class="mono">timesheets/views.py, forms.py</text>
+  <text x="388" y="213" class="t">Session cookie + CSRF protection</text>
+  <text x="388" y="232" class="t">LoginRequiredMiddleware, RoleRequiredMixin</text>
+  <text x="388" y="251" class="t">Log time, submit, review queue,</text>
+  <text x="388" y="270" class="t">approve / reject, assign consultants</text>
+
+  <rect x="370" y="315" width="320" height="155" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="388" y="342" class="h">REST integration API  /api/v1/</text>
+  <text x="388" y="363" class="mono">api/views.py, serializers.py</text>
+  <text x="388" y="383" class="t">Token authentication, JSON only</text>
+  <text x="388" y="402" class="t">IsConsultant / IsProjectManager</text>
+  <text x="388" y="421" class="t">Throttling, consistent error format</text>
+  <text x="388" y="440" class="t">403 / 404 / 409 / 400 status mapping</text>
+  <text x="388" y="459" class="t">Validates request shape only</text>
+
+  <rect x="370" y="510" width="320" height="150" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="388" y="537" class="h">Django admin site</text>
+  <text x="388" y="558" class="mono">accounts/admin.py, backends.py</text>
+  <text x="388" y="578" class="t">RolePermissionBackend (Administrator)</text>
+  <text x="388" y="597" class="t">Manage consultants, PMs, projects,</text>
+  <text x="388" y="616" class="t">assignments and API tokens</text>
+  <text x="388" y="635" class="t">Timesheets are read-only here</text>
+
+  <!-- Business layer -->
+  <text x="750" y="136" class="layer" fill="#059669">BUSINESS / APPLICATION LAYER</text>
+  <rect x="750" y="145" width="330" height="325" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+  <text x="768" y="172" class="h">Timesheet services</text>
+  <text x="768" y="193" class="mono">timesheets/services.py</text>
+  <text x="768" y="216" class="t">assign_consultant, save_timesheet,</text>
+  <text x="768" y="235" class="t">submit_timesheet, approve / reject</text>
+  <text x="768" y="258" class="t">Who may act and which status</text>
+  <text x="768" y="277" class="t">transitions are valid</text>
+  <text x="768" y="300" class="t">transaction.atomic, select_for_update</text>
+  <text x="768" y="323" class="t">Domain errors: NotAllowed,</text>
+  <text x="768" y="342" class="t">InvalidTransition, BusinessRuleViolation</text>
+  <text x="768" y="365" class="t">Logging with user IDs only (no PII)</text>
+  <line x1="768" y1="385" x2="1062" y2="385" stroke="#A7F3D0" stroke-width="1.5"/>
+  <text x="768" y="410" class="h">Record scoping</text>
+  <text x="768" y="431" class="mono">visible_to(user)</text>
+  <text x="768" y="452" class="t">Out-of-scope records return 404</text>
+
+  <!-- Data layer -->
+  <text x="750" y="502" class="layer" fill="#D97706">DATA ACCESS LAYER</text>
+  <rect x="750" y="510" width="330" height="150" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="768" y="537" class="h">Django ORM models</text>
+  <text x="768" y="558" class="t">User, Project, ProjectAssignment,</text>
+  <text x="768" y="577" class="t">Timesheet, TimesheetEntry</text>
+  <text x="768" y="600" class="t">Database constraints: one timesheet per</text>
+  <text x="768" y="619" class="t">week, Monday start, hours 0–24,</text>
+  <text x="768" y="638" class="t">status and review consistency</text>
+
+  <!-- Database -->
+  <text x="1140" y="502" class="layer">DATABASE</text>
+  <path d="M1140,530 a110,18 0 0,0 220,0 v110 a110,18 0 0,1 -220,0 z" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <ellipse cx="1250" cy="530" rx="110" ry="18" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="1250" y="590" class="h" text-anchor="middle">PostgreSQL 16</text>
+  <text x="1250" y="612" class="t" text-anchor="middle">SQLite supported for</text>
+  <text x="1250" y="630" class="t" text-anchor="middle">a quick local demo</text>
+
+  <!-- Supporting components -->
+  <text x="1140" y="136" class="layer" fill="#7C3AED">SUPPORTING</text>
+  <rect x="1140" y="145" width="220" height="90" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="1158" y="172" class="h">Application logs</text>
+  <text x="1158" y="194" class="t">stdout, level via LOG_LEVEL</text>
+  <text x="1158" y="213" class="t">IDs only, no personal data</text>
+
+  <rect x="1140" y="300" width="220" height="125" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="1158" y="327" class="h">GitHub Actions CI</text>
+  <text x="1158" y="349" class="t">On push to develop / master:</text>
+  <text x="1158" y="368" class="t">ruff lint, migration check,</text>
+  <text x="1158" y="387" class="t">pytest against PostgreSQL</text>
+  <text x="1158" y="406" class="t">(not deployed)</text>
+
+  <!-- Edges: clients to interfaces -->
+  <path class="line" d="M290,195 L370,195"/>
+  <text x="296" y="186" class="edge">HTTPS</text>
+  <text x="296" y="212" class="edge">session</text>
+  <path class="line" d="M290,392 L370,392"/>
+  <text x="296" y="383" class="edge">HTTPS</text>
+  <text x="296" y="409" class="edge">token</text>
+  <path class="line" d="M290,585 L370,585"/>
+  <text x="296" y="576" class="edge">HTTPS</text>
+  <text x="296" y="602" class="edge">session</text>
+
+  <!-- Edges: interfaces to business and data -->
+  <path class="line" d="M690,217 L750,217"/>
+  <text x="694" y="207" class="edge">calls</text>
+  <path class="line" d="M690,392 L750,392"/>
+  <text x="694" y="382" class="edge">calls</text>
+  <path class="line" d="M690,585 L750,585"/>
+  <text x="694" y="575" class="edge">CRUD</text>
+  <path class="line" d="M915,470 L915,510"/>
+  <path class="line" d="M1080,585 L1140,585"/>
+  <text x="1088" y="575" class="edge">SQL</text>
+  <path class="line dashed" d="M1080,190 L1140,190"/>
+
+  <!-- Legend and key message -->
+  <rect x="40" y="726" width="1320" height="104" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="60" y="756" class="h">Key design point</text>
+  <text x="60" y="779" class="t">The template UI serves people; the REST API is a separate, versioned integration interface for systems. Both are thin adapters that call the same</text>
+  <text x="60" y="798" class="t">services, so business rules and authorization live in one place and behave identically whichever interface is used.</text>
+  <rect x="60" y="810" width="12" height="12" fill="#F3F4F6" stroke="#6B7280"/><text x="78" y="820" class="t">Client</text>
+  <rect x="140" y="810" width="12" height="12" fill="#EFF6FF" stroke="#2563EB"/><text x="158" y="820" class="t">Interface</text>
+  <rect x="240" y="810" width="12" height="12" fill="#ECFDF5" stroke="#059669"/><text x="258" y="820" class="t">Business logic</text>
+  <rect x="370" y="810" width="12" height="12" fill="#FFFBEB" stroke="#D97706"/><text x="388" y="820" class="t">Data</text>
+  <rect x="440" y="810" width="12" height="12" fill="#F5F3FF" stroke="#7C3AED"/><text x="458" y="820" class="t">Supporting</text>
+</svg>
