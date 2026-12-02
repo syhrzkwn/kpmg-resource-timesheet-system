@@ -247,7 +247,7 @@ Every error uses the same structure:
 | 400 | `business_rule_violation` | Valid shape, but it breaks a rule (hours, dates, missing reason, and so on) |
 | 401 | `not_authenticated`, `authentication_failed` | Missing or invalid token |
 | 403 | `permission_denied`, `not_allowed` | Wrong role for the endpoint or the action |
-| 404 | `not_found` | The record does not exist or is outside the caller's scope |
+| 404 | `not_found` | The record does not exist or is outside the caller's scope, or no API endpoint matches the path |
 | 409 | `invalid_transition` | Wrong status, for example reviewing an approved timesheet |
 | 429 | `throttled` | Rate limit exceeded; see the `Retry-After` header |
 | 500 | `server_error` | Unexpected error. It is logged with a traceback; no internal details are returned. |

@@ -8,7 +8,7 @@ domain errors raised by the services are turned into HTTP responses by
 
 from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, status
+from rest_framework import exceptions, generics, status
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -166,3 +166,25 @@ class TimesheetReviewView(ApiViewMixin, APIView):
 
         timesheet = Timesheet.objects.with_details().get(pk=pk)
         return Response(TimesheetSerializer(timesheet).data)
+
+
+class ApiNotFoundView(ApiViewMixin, APIView):
+    """Answer any request to an unknown ``/api/`` path with the JSON 404 error.
+
+    Without this, unmatched API paths fall through to Django's HTML 404 page,
+    because DRF's exception handler only runs once a request reaches an API view.
+    No token is needed, so an unknown path is reported as 404 rather than 401, but
+    requests still count towards the anonymous rate limit.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def initial(self, request, *args, **kwargs):
+        """Apply the usual checks, including throttling, then report not found.
+
+        Raising here instead of in a ``get()`` or ``post()`` handler covers every
+        HTTP method, including ``OPTIONS``, which DRF would otherwise answer itself.
+        """
+        super().initial(request, *args, **kwargs)
+        raise exceptions.NotFound()

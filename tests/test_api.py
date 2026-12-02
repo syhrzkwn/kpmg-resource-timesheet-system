@@ -288,3 +288,28 @@ def test_unexpected_errors_return_generic_json_500_and_are_logged(assignment, mo
     assert "hunter2" not in response.content.decode(), "internal details must not leak"
     assert error["message"] == "An unexpected error occurred."
     assert "Unhandled API error" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("method", "url"),
+    [
+        ("get", "/api/v1/nope/"),
+        ("post", "/api/v1/nope"),
+        ("delete", "/api/v1/timesheets/abc/review/"),
+        ("options", "/api/v2/projects/assigned/"),
+        ("get", "/api/"),
+        ("get", "/api"),
+    ],
+)
+def test_unknown_api_paths_return_json_404_without_needing_a_token(method, url):
+    response = getattr(api_client(), method)(url)
+    assert_error(response, 404, "not_found")
+    assert response["Content-Type"] == "application/json"
+
+
+def test_unknown_api_paths_are_rate_limited():
+    # Uses the default anonymous limit of 60 requests a minute.
+    client = api_client()
+    for _ in range(60):
+        client.get("/api/v1/nope/")
+    assert_error(client.get("/api/v1/nope/"), 429, "throttled")
