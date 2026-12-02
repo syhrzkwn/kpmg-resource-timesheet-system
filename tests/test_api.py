@@ -73,6 +73,30 @@ def test_requests_without_a_token_get_401_not_a_login_redirect(method, url):
     assert response["WWW-Authenticate"] == "Token"
 
 
+@pytest.mark.parametrize(
+    ("method", "url"),
+    [
+        ("get", "/api/v1/projects/assigned"),
+        ("get", "/api/v1/projects/1/timesheets"),
+        ("post", "/api/v1/timesheets"),
+        ("post", "/api/v1/timesheets/1/review"),
+    ],
+)
+def test_routes_resolve_without_trailing_slash_instead_of_redirecting(method, url):
+    # Django's APPEND_SLASH would redirect these (and crash on POST, since a redirect
+    # cannot carry the request body), so the view must answer directly.
+    response = getattr(api_client(), method)(url)
+    assert_error(response, 401, "not_authenticated")
+
+
+def test_token_is_issued_without_trailing_slash(consultant):
+    response = api_client().post(
+        TOKEN_URL.rstrip("/"), {"email": consultant.email, "password": PASSWORD}, format="json"
+    )
+    assert response.status_code == 200
+    assert response.json()["token"] == Token.objects.get(user=consultant).key
+
+
 def test_invalid_token_is_rejected():
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION="Token not-a-real-token")
