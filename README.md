@@ -69,11 +69,81 @@ docs/         Architecture diagram
 
 ### Data model
 
-```text
-User ──< ProjectAssignment >── Project ──< Timesheet ──< TimesheetEntry
- │  (consultant)                  │ manager (PM)   │ consultant, reviewed_by
- └────────────────────────────────┴────────────────┘
+```mermaid
+erDiagram
+    User ||--o{ Project : "manages (PM)"
+    User ||--o{ ProjectAssignment : "is assigned (Consultant)"
+    User |o--o{ ProjectAssignment : "assigned by"
+    Project ||--o{ ProjectAssignment : "has"
+    User ||--o{ Timesheet : "owns (Consultant)"
+    User |o--o{ Timesheet : "reviews (PM)"
+    Project ||--o{ Timesheet : "has"
+    Timesheet ||--o{ TimesheetEntry : "contains"
+    User ||--o| Token : "has API token"
+
+    User {
+        bigint id PK
+        varchar email UK "stored lowercased"
+        varchar password "hashed"
+        varchar first_name
+        varchar last_name
+        varchar role "ADMIN, PM or CONSULTANT"
+        bool is_active
+        bool is_staff "derived from role"
+        bool is_superuser
+    }
+    Project {
+        bigint id PK
+        varchar code UK
+        varchar name
+        varchar client
+        text description
+        bigint manager_id FK "PROTECT"
+        date start_date
+        date end_date "nullable, on or after start_date"
+        bool is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+    ProjectAssignment {
+        bigint id PK
+        bigint project_id FK "CASCADE; unique with consultant_id"
+        bigint consultant_id FK "PROTECT"
+        bigint assigned_by_id FK "nullable, SET NULL"
+        timestamp assigned_at
+        bool is_active "deactivated, never deleted"
+    }
+    Timesheet {
+        bigint id PK
+        bigint consultant_id FK "PROTECT; unique with project_id, week_start"
+        bigint project_id FK "PROTECT"
+        date week_start "always a Monday"
+        varchar status "DRAFT, SUBMITTED, APPROVED, REJECTED"
+        timestamp submitted_at "set once submitted"
+        bigint reviewed_by_id FK "nullable, PROTECT"
+        timestamp reviewed_at
+        text rejection_reason "required when REJECTED"
+        timestamp created_at
+        timestamp updated_at
+    }
+    TimesheetEntry {
+        bigint id PK
+        bigint timesheet_id FK "CASCADE; unique with date"
+        date date "within the timesheet week"
+        decimal hours "greater than 0, at most 24"
+        varchar description
+    }
+    Token {
+        varchar key PK
+        bigint user_id FK "one per user"
+        timestamp created
+    }
 ```
+
+Most rules noted in the diagram (uniqueness, Monday weeks, hour limits, project dates
+and the status requirements) are database constraints as well as model validation.
+The rule that an entry's date falls within its timesheet week is checked by model
+validation only. `Token` is Django REST Framework's API token table.
 
 - **User**: email login (no username), required first and last name, one role:
   `ADMIN`, `PM` or `CONSULTANT`.
@@ -156,14 +226,14 @@ pytest -q tests/test_services.py    # Business rules only
 ruff check .           # Lint, import order and docstring style
 ```
 
-The suite has about 120 tests, grouped by what they protect:
+The suite has about 135 tests, grouped by what they protect:
 
 | File | Covers |
 |---|---|
 | `test_services.py` | Business rules: assignment, submission, approval and rejection, 24-hour daily cap, locking, logging without personal data |
 | `test_visibility.py` | Record-level authorization for each role |
 | `test_views.py` | Web pages: login required, 403 and 404 behaviour, full submit/reject/resubmit/approve flow |
-| `test_api.py` | API: 401/403/404/400/409/429/500 responses, validation details, token issuing |
+| `test_api.py` | API: 401/403/404/400/409/429/500 responses, validation details, token issuing, routing (optional trailing slash, JSON 404 for unknown paths) |
 | `test_admin_permissions.py` | What Administrators and superusers can and cannot do in the admin |
 | `test_timesheet_models.py`, `test_user_model.py` | Database constraints and model validation |
 | `test_seed_demo.py` | Demo data command |
@@ -203,7 +273,10 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/auth/token/ \
 | `GET` | `/api/v1/projects/assigned/` | Consultant | Active projects assigned to the caller (paginated) |
 | `POST` | `/api/v1/timesheets/` | Consultant | Create or replace a week's timesheet and submit it (`"submit": false` saves a draft). Returns 201 when created, 200 when updated. |
 | `POST` | `/api/v1/timesheets/{id}/review/` | Project Manager | Approve or reject a submitted timesheet |
-| `GET` | `/api/v1/projects/{id}/timesheets/?status=SUBMITTED` | PM or Consultant | Timesheets of a project that the caller may see |
+| `GET` | `/api/v1/projects/{id}/timesheets/?status=SUBMITTED` | PM or Consultant | Timesheets of a project that the caller may see. `status` is optional: `DRAFT`, `SUBMITTED`, `APPROVED` or `REJECTED`. |
+
+Paths work with or without the trailing slash. A review body is `{"decision": "approve"}`
+or `{"decision": "reject", "reason": "..."}`; the reason is required when rejecting.
 
 ```sh
 TOKEN=<token>
